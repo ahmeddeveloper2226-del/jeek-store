@@ -19,6 +19,7 @@ import {
 import { PRODUCTS } from '../data/catalog';
 import { auth, db } from '../lib/firebase';
 import { DEFAULT_MAINTENANCE_CONFIG } from '../data/maintenanceConfig';
+import { DEFAULT_TICKER_CONFIG } from '../data/tickerConfig';
 import { getTranslation, TranslationKey } from '../data/translations';
 import {
   CartItem,
@@ -33,6 +34,7 @@ import {
   ProductColor,
   QuizAnswers,
   Theme,
+  TickerConfig,
   UserProfile,
 } from '../types';
 
@@ -73,6 +75,7 @@ interface StoreContextValue {
     reportedIssue: string;
   }) => MaintenanceOrder;
   maintenanceConfig: MaintenanceServiceConfig;
+  tickerConfig: TickerConfig;
   compareSlots: CompareSlot[];
   updateCompareSlotQuery: (slotId: string, query: string) => void;
   selectCompareBike: (slotId: string, bikeId: string | null) => void;
@@ -161,6 +164,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const [maintenanceConfig, setMaintenanceConfig] =
     useState<MaintenanceServiceConfig>(DEFAULT_MAINTENANCE_CONFIG);
+
+  const [tickerConfig, setTickerConfig] = useState<TickerConfig>(DEFAULT_TICKER_CONFIG);
 
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
@@ -251,9 +256,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       },
       () => {},
     );
+    const unsubTicker = onSnapshot(
+      doc(db, 'config', 'ticker'),
+      (snap) => {
+        if (snap.exists()) {
+          setTickerConfig({ ...DEFAULT_TICKER_CONFIG, ...(snap.data() as Partial<TickerConfig>) });
+        }
+      },
+      () => {},
+    );
     return () => {
       unsubProducts();
       unsubConfig();
+      unsubTicker();
     };
   }, []);
 
@@ -670,6 +685,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         maintenanceOrders,
         createMaintenanceRequest,
         maintenanceConfig,
+        tickerConfig,
         compareSlots,
         updateCompareSlotQuery,
         selectCompareBike,

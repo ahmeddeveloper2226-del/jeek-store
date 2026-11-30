@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import { HeroBike3D } from '../components/HeroBike3D';
 import { ProductCard } from '../components/ProductCard';
 import { useStore } from '../context/StoreContext';
+import { DEFAULT_TICKER_CONFIG } from '../data/tickerConfig';
 import { CategoryId } from '../types';
 
 const MATERIALS_LAB = [
@@ -43,7 +44,7 @@ const MATERIALS_LAB = [
 ];
 
 export function HomePage() {
-  const { language, t, navigate, setActiveCategoryFilter, products } = useStore();
+  const { language, t, navigate, setActiveCategoryFilter, products, tickerConfig } = useStore();
   const topSales = products.filter((p) => p.isTopSale).slice(0, 5);
   const [activeMatIdx, setActiveMatIdx] = useState(0);
   const activeMat = MATERIALS_LAB[activeMatIdx];
@@ -53,10 +54,14 @@ export function HomePage() {
     navigate('categories');
   };
 
-  const tickerText =
-    language === 'ar'
-      ? 'جيك ستور · سرعة الشارع · ألياف كربون T800 · ألومنيوم 6061 · كرومولي 4130 · شحن وتجميع مجاني · '
-      : 'JEEK STORE · STREET VELOCITY · T800 CARBON · 6061 ALUMINUM · 4130 CHROMOLY · 95% PRE-BUILT DELIVERY · ';
+  // Moving tape text is editable from the admin panel (blank = default text).
+  const tickerRaw =
+    (language === 'ar' ? tickerConfig.textAr : tickerConfig.textEn).trim() ||
+    (language === 'ar' ? DEFAULT_TICKER_CONFIG.textAr : DEFAULT_TICKER_CONFIG.textEn);
+  const tickerUnit = `${tickerRaw.replace(/[\s·]+$/, '')}  ·  `;
+  // Repeat the text so one half of the loop is always wider than the screen, even for short messages.
+  const tickerGroup = tickerUnit.repeat(Math.max(1, Math.ceil(320 / tickerUnit.length)));
+  const tickerSeconds = Math.round(tickerGroup.length * 0.13);
 
   return (
     <div className="relative w-full overflow-x-clip">
@@ -117,11 +122,12 @@ export function HomePage() {
 
       {/* Kinetic Ticker */}
       <div className="w-full bg-zinc-950 dark:bg-red-600 text-white overflow-hidden py-3">
-        <div className="animate-jeek-marquee font-display text-xs font-bold tracking-widest whitespace-nowrap">
-          <span className="px-2">{tickerText}</span>
-          <span className="px-2">{tickerText}</span>
-          <span className="px-2">{tickerText}</span>
-          <span className="px-2">{tickerText}</span>
+        <div
+          className="animate-jeek-marquee font-display text-xs font-bold tracking-widest whitespace-nowrap"
+          style={{ animationDuration: `${tickerSeconds}s` }}
+        >
+          <span className="px-2">{tickerGroup}</span>
+          <span className="px-2" aria-hidden="true">{tickerGroup}</span>
         </div>
       </div>
 

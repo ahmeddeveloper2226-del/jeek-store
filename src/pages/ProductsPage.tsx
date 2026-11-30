@@ -5,7 +5,7 @@ import { ProductCard } from '../components/ProductCard';
 import { formatCurrency } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
 
-type MaterialFilter = 'all' | 'carbon' | 'aluminum' | 'chromoly' | 'iron';
+type MaterialFilter = 'all' | 'carbon' | 'aluminum' | 'iron';
 type CategoryFilter = 'all' | 'bikes' | 'accessories' | 'spare-parts' | 'safety';
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'weight-asc';
 
@@ -52,7 +52,6 @@ export function ProductsPage() {
     { key: 'all', label: t('allMaterials'), labelAr: t('allMaterials') },
     { key: 'carbon', label: 'Carbon', labelAr: 'كربون' },
     { key: 'aluminum', label: 'Aluminum', labelAr: 'ألومنيوم' },
-    { key: 'chromoly', label: 'Chromoly', labelAr: 'كرومولي' },
     { key: 'iron', label: 'Iron Alloy', labelAr: 'حديد' },
   ];
 

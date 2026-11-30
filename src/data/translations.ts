@@ -118,7 +118,6 @@ export const translations = {
     resultRetake: 'Retake 5-Question Quiz',
     lightMode: 'Light',
     darkMode: 'Dark',
-    footerTagline: 'Red · White · Black · Built for street velocity.',
   },
   ar: {
     storeName: 'جيك ستور',
@@ -236,7 +235,6 @@ export const translations = {
     resultRetake: 'إعادة الاختبار',
     lightMode: 'نهاري',
     darkMode: 'ليلي',
-    footerTagline: 'أحمر · أبيض · أسود · صممت لسرعة الشوارع.',
   },
 } as const;
 

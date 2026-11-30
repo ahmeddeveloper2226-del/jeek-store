@@ -46,8 +46,6 @@ export function BottomNav() {
             <span className="font-semibold text-zinc-900 dark:text-zinc-200">
               {t('storeName')}
             </span>
-            <span aria-hidden="true">·</span>
-            <span>{t('footerTagline')}</span>
           </div>
           <span className="font-mono-tabular">© 2026 {t('storeName')}</span>
         </div>

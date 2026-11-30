@@ -6,6 +6,7 @@ import { useDeviceMode } from '../lib/deviceMode';
 import { useStore } from '../context/StoreContext';
 import { useState } from 'react';
 import { BikeType, CategoryId } from '../types';
+import { matchesSubCategory, subCategoriesFor } from '../data/subcategories';
 
 export function CategoriesPage() {
   const phone = useDeviceMode() === 'phone';
@@ -52,11 +53,18 @@ export function CategoriesPage() {
     { id: 'kids', en: 'Kids Bikes', ar: 'دراجات أطفال' },
   ];
 
+  // Accessories & spare parts subcategories (selected id per category, 'all' = everything)
+  const [subFilters, setSubFilters] = useState<Record<string, string>>({});
+
   const activeCat: CategoryId = activeCategoryFilter === 'all' ? 'bikes' : activeCategoryFilter;
+  const subList = subCategoriesFor(activeCat);
+  const activeSubId = subFilters[activeCat] ?? 'all';
+  const activeSub = subList.find((s) => s.id === activeSubId);
   const items = products.filter(
     (p) =>
       p.category === activeCat &&
-      (activeCat !== 'bikes' || bikeFilter === 'all' || p.bikeType === bikeFilter),
+      (activeCat !== 'bikes' || bikeFilter === 'all' || p.bikeType === bikeFilter) &&
+      (!activeSub || matchesSubCategory(p, activeSub)),
   );
 
   return (
@@ -164,6 +172,34 @@ export function CategoriesPage() {
                 </button>
               );
             })}
+          </div>
+        )}
+
+        {subList.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {[{ id: 'all', en: 'All', ar: 'الكل' }, ...subList].map((sub) => {
+              const active = activeSubId === sub.id;
+              return (
+                <button
+                  key={sub.id}
+                  type="button"
+                  onClick={() => setSubFilters((prev) => ({ ...prev, [activeCat]: sub.id }))}
+                  className={`px-4 py-2 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-red-600 border-red-600 text-white'
+                      : 'border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-zinc-950 dark:hover:border-zinc-500'
+                  }`}
+                >
+                  {language === 'ar' ? sub.ar : sub.en}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {items.length === 0 && (
+          <div className="py-14 rounded-2xl text-center border border-dashed border-zinc-300 dark:border-zinc-800 text-sm text-zinc-500 dark:text-zinc-400">
+            {language === 'ar' ? 'لا توجد منتجات في هذا القسم بعد.' : 'No items in this section yet.'}
           </div>
         )}
 
