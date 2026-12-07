@@ -1,6 +1,8 @@
 // jeek-store/src/pages/ProductDetailPage.tsx
 import { asset } from '../lib/asset';
 import { useEffect, useState } from 'react';
+import { collection, onSnapshot } from 'firebase/firestore';
+import { db } from '../lib/firebase';
 import {
   ArrowLeft,
   Check,
@@ -31,24 +33,35 @@ export function ProductDetailPage() {
   const product = products.find((p) => p.id === selectedProductId) || products[0];
   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
   const [selectedSize, setSelectedSize] = useState(product.sizes[0]);
-  const [activeImage, setActiveImage] = useState(product.image);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [extra, setExtra] = useState<{ productId: string; images: string[] }>({ productId: '', images: [] });
   const [riderHeight, setRiderHeight] = useState(176);
   const [justAdded, setJustAdded] = useState(false);
 
   useEffect(() => {
     setSelectedColorIdx(0);
     setSelectedSize(product.sizes[0]);
-    setActiveImage(product.image);
   }, [product]);
 
-  const gallery =
-    product.category === 'bikes'
-      ? [
-          product.image,
-          '/src/assets/images/detail_cockpit_macro_1795132717840.jpg',
-          '/src/assets/images/hero_street_editorial_1795132717746.jpg',
-        ]
-      : [product.image];
+  // The admin's gallery photos for this product (the cover is product.image).
+  useEffect(() => {
+    setActiveIdx(0);
+    if (!db) return;
+    return onSnapshot(
+      collection(db, 'products', product.id, 'gallery'),
+      (snap) =>
+        setExtra({
+          productId: product.id,
+          images: [...snap.docs]
+            .sort((a, b) => Number(a.id) - Number(b.id))
+            .map((d) => d.data().image as string),
+        }),
+      () => {},
+    );
+  }, [product.id]);
+
+  const gallery = [product.image, ...(extra.productId === product.id ? extra.images : [])];
+  const activeImage = gallery[activeIdx] || product.image;
 
   const recommendedFit =
     riderHeight < 168 ? 'S' : riderHeight < 180 ? 'M' : riderHeight < 190 ? 'L' : 'XL';
@@ -90,14 +103,14 @@ export function ProductDetailPage() {
           </div>
 
           {gallery.length > 1 && (
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-4 sm:grid-cols-5 gap-3">
               {gallery.map((imgSrc, idx) => (
                 <button
-                  key={`${imgSrc}-${idx}`}
+                  key={idx}
                   type="button"
-                  onClick={() => setActiveImage(imgSrc)}
+                  onClick={() => setActiveIdx(idx)}
                   className={`aspect-[16/10] rounded-xl overflow-hidden border transition-all cursor-pointer ${
-                    activeImage === imgSrc
+                    activeIdx === idx
                       ? 'border-red-600 ring-1 ring-red-600'
                       : 'border-zinc-200 dark:border-zinc-800 opacity-70 hover:opacity-100'
                   }`}
