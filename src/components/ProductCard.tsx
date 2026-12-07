@@ -1,8 +1,9 @@
 // jeek-store/src/components/ProductCard.tsx
 import { asset } from '../lib/asset';
-import { useState } from 'react';
-import { Bike, Check, GitCompare, Heart, ShoppingBag, Star } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Bike, Check, ChevronLeft, ChevronRight, GitCompare, Heart, ShoppingBag, Star } from 'lucide-react';
 import { useDeviceMode } from '../lib/deviceMode';
+import { useCardGallery } from '../lib/useCardGallery';
 import { useStore } from '../context/StoreContext';
 import { formatCurrency } from '../data/catalog';
 import { Product } from '../types';
@@ -28,7 +29,34 @@ export function ProductCard({ product, featured: featuredProp = false }: Product
   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
   const [selectedSize, setSelectedSize] = useState(product.sizes[0]);
   const [justAdded, setJustAdded] = useState(false);
-  const [imgError, setImgError] = useState(false);
+  const [failedSrc, setFailedSrc] = useState('');
+  const photos = useCardGallery(product);
+  const imgError = failedSrc === photos.src;
+
+  // Swipe between photos on touch screens, without opening the product.
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  const handleTouchStart = (e: React.TouchEvent) => {
+    swiped.current = false;
+    touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStart.current;
+    if (!start || photos.total < 2) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+    swiped.current = true;
+    const forward = language === 'ar' ? dx > 0 : dx < 0;
+    photos.step(forward ? 1 : -1);
+  };
+
+  const handleStep = (e: React.MouseEvent, delta: number) => {
+    e.stopPropagation();
+    photos.step(delta);
+  };
+
+  const arrowCls = `absolute top-1/2 -translate-y-1/2 ${phone ? 'w-7 h-7' : 'w-9 h-9'} rounded-full bg-white/90 dark:bg-zinc-950/90 border border-zinc-200/80 dark:border-zinc-700 flex items-center justify-center text-zinc-700 dark:text-zinc-200 hover:border-red-600 hover:text-red-600 transition-colors cursor-pointer`;
 
   const selectedColor = product.colors[selectedColorIdx] || product.colors[0];
   const isFav = favorites.includes(product.id);
@@ -59,6 +87,13 @@ export function ProductCard({ product, featured: featuredProp = false }: Product
     >
       {/* Studio Image Surface */}
       <div
+        ref={photos.ref}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        onClick={(e) => {
+          if (swiped.current) e.stopPropagation();
+          swiped.current = false;
+        }}
         className={`relative overflow-hidden bg-zinc-100 dark:bg-zinc-950 ${
           featured
             ? 'lg:w-[54%] aspect-[4/3] lg:aspect-auto border-b lg:border-b-0 lg:border-e border-zinc-200/80 dark:border-zinc-800'
@@ -67,10 +102,10 @@ export function ProductCard({ product, featured: featuredProp = false }: Product
       >
         {!imgError ? (
           <img
-            src={asset(product.image)}
+            src={asset(photos.src)}
             alt={language === 'ar' ? product.nameAr : product.name}
             referrerPolicy="no-referrer"
-            onError={() => setImgError(true)}
+            onError={() => setFailedSrc(photos.src)}
             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
           />
         ) : (
@@ -80,6 +115,36 @@ export function ProductCard({ product, featured: featuredProp = false }: Product
               {language === 'ar' ? product.nameAr : product.name}
             </span>
           </div>
+        )}
+
+        {/* Photo arrows + position dots */}
+        {photos.total > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={(e) => handleStep(e, -1)}
+              aria-label={language === 'ar' ? 'الصورة السابقة' : 'Previous photo'}
+              className={`${arrowCls} ${phone ? 'start-1.5' : 'start-3'}`}
+            >
+              <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => handleStep(e, 1)}
+              aria-label={language === 'ar' ? 'الصورة التالية' : 'Next photo'}
+              className={`${arrowCls} ${phone ? 'end-1.5' : 'end-3'}`}
+            >
+              <ChevronRight className="w-4 h-4 rtl:rotate-180" />
+            </button>
+            <div className="absolute bottom-2 inset-x-0 flex justify-center gap-1 pointer-events-none">
+              {Array.from({ length: photos.total }, (_, i) => (
+                <span
+                  key={i}
+                  className={`h-1.5 rounded-full shadow ${i === photos.index ? 'w-4 bg-red-600' : 'w-1.5 bg-white/90'}`}
+                />
+              ))}
+            </div>
+          </>
         )}
 
         {/* Quick Actions */}
