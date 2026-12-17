@@ -1,9 +1,10 @@
 import { asset } from '../lib/asset';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ArrowLeft, GitCompare, Search } from 'lucide-react';
 import { ProductCard } from '../components/ProductCard';
 import { formatCurrency } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
+import { usePageState } from '../lib/routeHistory';
 import { matchesSearch } from '../lib/search';
 
 type MaterialFilter = 'all' | 'carbon' | 'aluminum' | 'iron';
@@ -20,12 +21,12 @@ const rank = (id: string) => {
 
 export function ProductsPage() {
   const { language, t, navigate, products, productsReady } = useStore();
-  const [search, setSearch] = useState('');
-  const [material, setMaterial] = useState<MaterialFilter>('all');
+  const [search, setSearch] = usePageState('search', '');
+  const [material, setMaterial] = usePageState<MaterialFilter>('material', 'all');
   // null = no limit, so a product is never hidden unless the customer lowers the slider.
-  const [priceLimit, setPriceLimit] = useState<number | null>(null);
-  const [category, setCategory] = useState<CategoryFilter>('all');
-  const [sort, setSort] = useState<SortOption>('featured');
+  const [priceLimit, setPriceLimit] = usePageState<number | null>('priceLimit', null);
+  const [category, setCategory] = usePageState<CategoryFilter>('category', 'all');
+  const [sort, setSort] = usePageState<SortOption>('sort', 'featured');
 
   // The slider always reaches the most expensive product in the store.
   const sliderMax = Math.max(500, Math.ceil(Math.max(0, ...products.map((p) => p.price)) / 100) * 100);

@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { ProductCard } from '../components/ProductCard';
 import { useDeviceMode } from '../lib/deviceMode';
 import { useStore } from '../context/StoreContext';
-import { useState } from 'react';
+import { usePageState } from '../lib/routeHistory';
 import { BikeType, CategoryId } from '../types';
 import { matchesSubCategory, subCategoriesFor } from '../data/subcategories';
 
@@ -44,7 +44,7 @@ export function CategoriesPage() {
     },
   ];
 
-  const [bikeFilter, setBikeFilter] = useState<'all' | BikeType>('all');
+  const [bikeFilter, setBikeFilter] = usePageState<'all' | BikeType>('bikeType', 'all');
   const bikeSubcategories: { id: 'all' | BikeType; en: string; ar: string }[] = [
     { id: 'all', en: 'All', ar: 'الكل' },
     { id: 'mountain', en: 'Mountain Bikes', ar: 'دراجات جبلية' },
@@ -54,9 +54,10 @@ export function CategoriesPage() {
   ];
 
   // Accessories & spare parts subcategories (selected id per category, 'all' = everything)
-  const [subFilters, setSubFilters] = useState<Record<string, string>>({});
+  const [subFilters, setSubFilters] = usePageState<Record<string, string>>('subFilters', {});
 
-  const activeCat: CategoryId = activeCategoryFilter === 'all' ? 'bikes' : activeCategoryFilter;
+  const [category, setCategory] = usePageState('category', activeCategoryFilter);
+  const activeCat: CategoryId = category === 'all' ? 'bikes' : category;
   const subList = subCategoriesFor(activeCat);
   const activeSubId = subFilters[activeCat] ?? 'all';
   const activeSub = subList.find((s) => s.id === activeSubId);
@@ -99,7 +100,10 @@ export function CategoriesPage() {
             <button
               key={cat.id}
               type="button"
-              onClick={() => setActiveCategoryFilter(cat.id)}
+              onClick={() => {
+                setCategory(cat.id);
+                setActiveCategoryFilter(cat.id);
+              }}
               className={`group text-start flex flex-col rounded-2xl overflow-hidden border transition-all duration-200 cursor-pointer ${
                 isSelected
                   ? 'border-red-600 bg-zinc-950 text-white dark:bg-zinc-900 shadow-lg'
