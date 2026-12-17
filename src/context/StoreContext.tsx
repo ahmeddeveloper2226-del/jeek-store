@@ -18,6 +18,7 @@ import {
 } from 'firebase/firestore';
 import { fetchCatalogPreview } from '../lib/catalogPreview';
 import { auth, db } from '../lib/firebase';
+import { onBackForward, pushLocation, readLocation } from '../lib/routeHistory';
 import { orderThumbnail } from '../lib/thumbnail';
 import { DEFAULT_MAINTENANCE_CONFIG } from '../data/maintenanceConfig';
 import { DEFAULT_TICKER_CONFIG } from '../data/tickerConfig';
@@ -140,8 +141,8 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>('light');
   const [language, setLanguage] = useState<Language>('en');
-  const [route, setRoute] = useState<PageRoute>('home');
-  const [selectedProductId, setSelectedProductId] = useState<string>('');
+  const [route, setRoute] = useState<PageRoute>(() => readLocation().route);
+  const [selectedProductId, setSelectedProductId] = useState<string>(() => readLocation().productId);
   const [activeCategoryFilter, setActiveCategoryFilter] = useState<CategoryId | 'all'>('all');
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [heroDropNonce, setHeroDropNonce] = useState(0);
@@ -195,6 +196,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   ]);
 
   const [quizAnswers, setQuizAnswers] = useState<QuizAnswers>(DEFAULT_QUIZ);
+
+  // Browser back / forward buttons
+  useEffect(
+    () =>
+      onBackForward((location) => {
+        setRoute(location.route);
+        if (location.productId) setSelectedProductId(location.productId);
+        setIsCartOpen(false);
+      }),
+    [],
+  );
 
   // Sync Tailwind dark class on <html>
   useEffect(() => {
@@ -388,14 +400,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const toggleLanguage = () => setLanguage((prev) => (prev === 'en' ? 'ar' : 'en'));
   const t = (key: TranslationKey) => getTranslation(language, key);
 
-  const navigate = (nextRoute: PageRoute) => {
+  const navigate = (nextRoute: PageRoute, productId = '') => {
+    pushLocation({ route: nextRoute, productId });
     setRoute(nextRoute);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const openProductDetail = (productId: string) => {
     setSelectedProductId(productId);
-    navigate('product-detail');
+    navigate('product-detail', productId);
   };
 
   const addToCart = (

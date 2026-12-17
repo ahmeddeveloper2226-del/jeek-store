@@ -1,5 +1,5 @@
 import { asset } from '../lib/asset';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowLeft, GitCompare, Search } from 'lucide-react';
 import { ProductCard } from '../components/ProductCard';
 import { formatCurrency } from '../data/catalog';
@@ -10,6 +10,14 @@ type MaterialFilter = 'all' | 'carbon' | 'aluminum' | 'iron';
 type CategoryFilter = 'all' | 'bikes' | 'accessories' | 'spare-parts' | 'safety';
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'weight-asc';
 
+// "Featured" is a random order that stays the same for the whole visit, so going back to this page
+// shows the products where the customer left them.
+const randomOrder = new Map<string, number>();
+const rank = (id: string) => {
+  if (!randomOrder.has(id)) randomOrder.set(id, Math.random());
+  return randomOrder.get(id)!;
+};
+
 export function ProductsPage() {
   const { language, t, navigate, products, productsReady } = useStore();
   const [search, setSearch] = useState('');
@@ -18,13 +26,6 @@ export function ProductsPage() {
   const [priceLimit, setPriceLimit] = useState<number | null>(null);
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [sort, setSort] = useState<SortOption>('featured');
-
-  // "Featured" is a random order that stays the same while this page is open.
-  const randomOrder = useRef(new Map<string, number>());
-  const rank = (id: string) => {
-    if (!randomOrder.current.has(id)) randomOrder.current.set(id, Math.random());
-    return randomOrder.current.get(id)!;
-  };
 
   // The slider always reaches the most expensive product in the store.
   const sliderMax = Math.max(500, Math.ceil(Math.max(0, ...products.map((p) => p.price)) / 100) * 100);
