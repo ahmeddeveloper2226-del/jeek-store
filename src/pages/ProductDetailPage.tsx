@@ -343,8 +343,8 @@ function ProductDetail({ product }: { product: Product }) {
             <ShieldCheck className="w-4 h-4 text-red-600 shrink-0" />
             <span>
               {language === 'ar'
-                ? 'شحن مجاني مجمّع بنسبة ٩٥٪ وضمان هيكل سنتين'
-                : 'Complimentary 95% pre-built delivery & 2-year frame warranty'}
+                ? 'ضمان هيكل سنتين'
+                : '2-year frame warranty'}
             </span>
           </div>
         </div>

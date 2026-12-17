@@ -160,13 +160,7 @@ export function CartDrawer() {
             className="border-t border-zinc-200/80 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 px-6 py-5 space-y-4"
           >
             <div className="space-y-1.5 text-sm">
-              <div className="flex items-center justify-between text-zinc-600 dark:text-zinc-400">
-                <span>{t('shipping')}</span>
-                <span className="font-semibold text-zinc-950 dark:text-white">
-                  {t('freeShipping')}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-base font-bold text-zinc-950 dark:text-white pt-1.5 border-t border-zinc-200/80 dark:border-zinc-800">
+              <div className="flex items-center justify-between text-base font-bold text-zinc-950 dark:text-white">
                 <span>{t('subtotal')}</span>
                 <span className="font-mono-tabular text-red-600 dark:text-red-500">
                   {formatCurrency(cartSubtotal, language)}
