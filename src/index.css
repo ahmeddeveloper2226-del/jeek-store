@@ -96,6 +96,20 @@
   animation: jeek-marquee 26s linear infinite;
 }
 
+/* Arabic text starts at the right edge and overflows to the left, so it must slide right. */
+@keyframes jeek-marquee-rtl {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(50%);
+  }
+}
+
+[dir='rtl'] .animate-jeek-marquee {
+  animation-name: jeek-marquee-rtl;
+}
+
 .animate-jeek-marquee:hover {
   animation-play-state: paused;
 }

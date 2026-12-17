@@ -63,7 +63,7 @@ export function HomePage() {
     (language === 'ar' ? DEFAULT_TICKER_CONFIG.textAr : DEFAULT_TICKER_CONFIG.textEn);
   const tickerUnit = `${tickerRaw.replace(/[\s·]+$/, '')}  ·  `;
   // Repeat the text so one half of the loop is always wider than the screen, even for short messages.
-  const tickerGroup = tickerUnit.repeat(Math.max(1, Math.ceil(320 / tickerUnit.length)));
+  const tickerGroup = tickerUnit.repeat(Math.max(1, Math.ceil(800 / tickerUnit.length)));
   const tickerSeconds = Math.round(tickerGroup.length * 0.13);
 
   return (
