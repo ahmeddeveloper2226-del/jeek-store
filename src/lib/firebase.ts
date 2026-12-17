@@ -1,6 +1,10 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { initializeFirestore } from 'firebase/firestore';
+import {
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+} from 'firebase/firestore';
 
 const cfg = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
@@ -14,5 +18,11 @@ const cfg = {
 export const isFirebaseConfigured = Boolean(cfg.apiKey && cfg.projectId && cfg.appId);
 
 const app = isFirebaseConfigured ? initializeApp(cfg) : null;
-export const db = app ? initializeFirestore(app, { ignoreUndefinedProperties: true }) : null;
+// The catalog (with photos) is kept in the browser, so returning visitors only download changes.
+export const db = app
+  ? initializeFirestore(app, {
+      ignoreUndefinedProperties: true,
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+    })
+  : null;
 export const auth = app ? getAuth(app) : null;

@@ -181,6 +181,7 @@ export function CartDrawer() {
               <input
                 type="text"
                 required
+                maxLength={120}
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder={t('fullName')}
@@ -189,6 +190,8 @@ export function CartDrawer() {
               <input
                 type="tel"
                 required
+                minLength={5}
+                maxLength={40}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder={t('phone')}
@@ -197,6 +200,7 @@ export function CartDrawer() {
               <input
                 type="text"
                 required
+                maxLength={500}
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder={t('shippingAddress')}

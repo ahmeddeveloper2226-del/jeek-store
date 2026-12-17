@@ -1,44 +1,49 @@
 import { asset } from '../lib/asset';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, GitCompare, Search } from 'lucide-react';
 import { ProductCard } from '../components/ProductCard';
 import { formatCurrency } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
+import { matchesSearch } from '../lib/search';
 
 type MaterialFilter = 'all' | 'carbon' | 'aluminum' | 'iron';
 type CategoryFilter = 'all' | 'bikes' | 'accessories' | 'spare-parts' | 'safety';
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'weight-asc';
 
 export function ProductsPage() {
-  const { language, t, navigate, products } = useStore();
+  const { language, t, navigate, products, productsReady } = useStore();
   const [search, setSearch] = useState('');
   const [material, setMaterial] = useState<MaterialFilter>('all');
-  const [maxPrice, setMaxPrice] = useState(2600);
+  // null = no limit, so a product is never hidden unless the customer lowers the slider.
+  const [priceLimit, setPriceLimit] = useState<number | null>(null);
   const [category, setCategory] = useState<CategoryFilter>('all');
-  const [seed] = useState(() => Math.random());
   const [sort, setSort] = useState<SortOption>('featured');
 
+  // "Featured" is a random order that stays the same while this page is open.
+  const randomOrder = useRef(new Map<string, number>());
+  const rank = (id: string) => {
+    if (!randomOrder.current.has(id)) randomOrder.current.set(id, Math.random());
+    return randomOrder.current.get(id)!;
+  };
+
+  // The slider always reaches the most expensive product in the store.
+  const sliderMax = Math.max(500, Math.ceil(Math.max(0, ...products.map((p) => p.price)) / 100) * 100);
+  const maxPrice = priceLimit === null ? sliderMax : Math.min(priceLimit, sliderMax);
+
   const bikes = useMemo(() => {
-    const shuffled = [...products].map((p) => ({ p, r: Math.random() + seed * 0 })).sort((a, b) => a.r - b.r).map((x) => x.p);
+    const shuffled = [...products].sort((a, b) => rank(a.id) - rank(b.id));
     const base = shuffled.filter((p) => category === 'all' || p.category === category);
     const filtered = base.filter((b) => {
       const matchesMaterial = material === 'all' || (b.category === 'bikes' && b.elementKey === material);
       const matchesPrice = b.price <= maxPrice;
-      const q = search.trim().toLowerCase();
-      const matchesQuery =
-        !q ||
-        b.name.toLowerCase().includes(q) ||
-        b.nameAr.toLowerCase().includes(q) ||
-        b.element.toLowerCase().includes(q) ||
-        b.subCategory.toLowerCase().includes(q);
-      return matchesMaterial && matchesPrice && matchesQuery;
+      return matchesMaterial && matchesPrice && matchesSearch(b, search);
     });
 
     if (sort === 'price-asc') return [...filtered].sort((a, b) => a.price - b.price);
     if (sort === 'price-desc') return [...filtered].sort((a, b) => b.price - a.price);
     if (sort === 'weight-asc') return [...filtered].sort((a, b) => a.weightKg - b.weightKg);
     return filtered;
-  }, [products, material, maxPrice, search, sort, category, seed]);
+  }, [products, material, maxPrice, search, sort, category]);
 
   const categoryTabs: { key: CategoryFilter; label: string; labelAr: string }[] = [
     { key: 'all', label: 'All', labelAr: 'الكل' },
@@ -142,11 +147,14 @@ export function ProductsPage() {
             <span>{language === 'ar' ? 'الحد الأقصى:' : 'Max:'}</span>
             <input
               type="range"
-              min={500}
-              max={2600}
+              min={0}
+              max={sliderMax}
               step={50}
               value={maxPrice}
-              onChange={(e) => setMaxPrice(Number(e.target.value))}
+              onChange={(e) => {
+                const value = Number(e.target.value);
+                setPriceLimit(value >= sliderMax ? null : value);
+              }}
               className="accent-red-600 cursor-pointer"
             />
             <span className="font-mono-tabular font-bold text-zinc-950 dark:text-white min-w-[74px]">
@@ -182,7 +190,7 @@ export function ProductsPage() {
       {/* Product Grid */}
       {bikes.length === 0 ? (
         <div className="py-16 rounded-2xl text-center border border-dashed border-zinc-300 dark:border-zinc-800 text-sm text-zinc-500 dark:text-zinc-400">
-          {t('searchPlaceholder')}
+          {t(productsReady ? 'noProductsFound' : 'loadingProducts')}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">

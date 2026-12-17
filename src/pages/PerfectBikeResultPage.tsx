@@ -8,6 +8,7 @@ import { useStore } from '../context/StoreContext';
 export function PerfectBikeResultPage() {
   const {
     products,
+    productsReady,
     quizAnswers,
     resetQuiz,
     addToCart,
@@ -20,6 +21,13 @@ export function PerfectBikeResultPage() {
 
   const ranked = scorePerfectBikes(quizAnswers, products);
   const winner = ranked[0];
+  if (!winner) {
+    return (
+      <p className="py-24 text-center text-sm text-zinc-600 dark:text-zinc-400">
+        {t(productsReady ? 'noProductsFound' : 'loadingProducts')}
+      </p>
+    );
+  }
   const runnerUps = ranked.slice(1, 3).map((r) => r.bike);
   const recommendedSize =
     winner.bike.sizes.find((s) => s.startsWith(quizAnswers.height)) || winner.bike.sizes[0];
@@ -127,16 +135,19 @@ export function PerfectBikeResultPage() {
             </p>
 
             <div className="grid grid-cols-2 gap-3 p-4 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200/80 dark:border-zinc-800 text-xs">
+              {winner.bike.element !== 'N/A' && (
               <div>
                 <span className="text-zinc-500 block">{t('elementLabel')}</span>
                 <span className="font-bold text-zinc-950 dark:text-white">
                   {language === 'ar' ? winner.bike.elementAr : winner.bike.element}
                 </span>
               </div>
+              )}
               <div>
                 <span className="text-zinc-500 block">{t('preferredSizeLabel')}</span>
                 <span className="font-mono-tabular font-bold text-red-600 dark:text-red-500">
-                  {recommendedSize} · {winner.bike.wheelSize}
+                  {recommendedSize}
+                  {winner.bike.wheelSize !== 'N/A' && ` · ${winner.bike.wheelSize}`}
                 </span>
               </div>
             </div>

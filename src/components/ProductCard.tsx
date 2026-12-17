@@ -106,7 +106,9 @@ export function ProductCard({ product, featured: featuredProp = false }: Product
             alt={language === 'ar' ? product.nameAr : product.name}
             referrerPolicy="no-referrer"
             onError={() => setFailedSrc(photos.src)}
-            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+            className={`w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500 ${
+              photos.src ? '' : 'animate-pulse bg-zinc-200 dark:bg-zinc-800'
+            }`}
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-zinc-100 to-zinc-200 dark:from-zinc-900 dark:to-zinc-950 text-zinc-500">
@@ -243,19 +245,22 @@ export function ProductCard({ product, featured: featuredProp = false }: Product
 
           {/* Element & Interactive Size Selector */}
           <div className="space-y-2.5 text-xs">
-            <div className={`${phone ? 'hidden' : 'flex'} items-center justify-between gap-2 py-2 border-y border-zinc-100 dark:border-zinc-800/80`}>
-              <span className="text-zinc-500 dark:text-zinc-400">{t('elementLabel')}</span>
-              <span className="font-semibold text-zinc-950 dark:text-zinc-100 text-end">
-                {language === 'ar' ? product.elementAr : product.element}
-              </span>
-            </div>
+            {product.element !== 'N/A' && (
+              <div className={`${phone ? 'hidden' : 'flex'} items-center justify-between gap-2 py-2 border-y border-zinc-100 dark:border-zinc-800/80`}>
+                <span className="text-zinc-500 dark:text-zinc-400">{t('elementLabel')}</span>
+                <span className="font-semibold text-zinc-950 dark:text-zinc-100 text-end">
+                  {language === 'ar' ? product.elementAr : product.element}
+                </span>
+              </div>
+            )}
 
             <div
               className="flex items-center justify-between gap-2"
               onClick={(e) => e.stopPropagation()}
             >
               <span className="text-zinc-500 dark:text-zinc-400 shrink-0">
-                {t('sizeLabel')} · {product.wheelSize}
+                {t('sizeLabel')}
+                {product.wheelSize !== 'N/A' && ` · ${product.wheelSize}`}
               </span>
               <div className="flex flex-wrap items-center justify-end gap-1">
                 {product.sizes.map((sz) => (

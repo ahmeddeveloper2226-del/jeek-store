@@ -44,8 +44,11 @@ const MATERIALS_LAB = [
 ];
 
 export function HomePage() {
-  const { language, t, navigate, setActiveCategoryFilter, products, tickerConfig } = useStore();
-  const topSales = products.filter((p) => p.isTopSale).slice(0, 5);
+  const { language, t, navigate, setActiveCategoryFilter, products, productsReady, tickerConfig } = useStore();
+  // Products ticked "Top Sale" in the admin panel; until some are ticked, the newest bikes.
+  const flagged = products.filter((p) => p.isTopSale).slice(0, 5);
+  const showLatest = productsReady && flagged.length === 0;
+  const topSales = showLatest ? products.filter((p) => p.category === 'bikes').slice(0, 5) : flagged;
   const [activeMatIdx, setActiveMatIdx] = useState(0);
   const activeMat = MATERIALS_LAB[activeMatIdx];
 
@@ -106,7 +109,7 @@ export function HomePage() {
                 href="#top-sales"
                 className="px-6 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold tracking-tight transition-colors shadow-sm"
               >
-                {t('topSales')}
+                {t(showLatest ? 'latestBikes' : 'topSales')}
               </a>
               <button
                 type="button"
@@ -136,13 +139,13 @@ export function HomePage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 border-b border-zinc-200/80 dark:border-zinc-800/80">
           <div className="space-y-1.5">
             <span className="text-xs font-mono-tabular font-semibold text-red-600 dark:text-red-400">
-              01 · {language === 'ar' ? 'الأكثر مبيعاً' : 'SIGNATURE COLLECTION'}
+              01 · {showLatest ? t('latestBikes') : language === 'ar' ? 'الأكثر مبيعاً' : 'SIGNATURE COLLECTION'}
             </span>
             <h2 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-zinc-950 dark:text-white">
-              {t('topSales')}
+              {t(showLatest ? 'latestBikes' : 'topSales')}
             </h2>
             <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-xl">
-              {t('topSalesDesc')}
+              {t(showLatest ? 'latestBikesDesc' : 'topSalesDesc')}
             </p>
           </div>
 
@@ -155,6 +158,10 @@ export function HomePage() {
             <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
           </button>
         </div>
+
+        {!productsReady && (
+          <p className="mt-10 text-center text-sm text-zinc-500 dark:text-zinc-400">{t('loadingProducts')}</p>
+        )}
 
         {/* Asymmetric 5-Bike Editorial Grid */}
         <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">

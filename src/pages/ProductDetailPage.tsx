@@ -16,11 +16,34 @@ import {
 import { ProductCard } from '../components/ProductCard';
 import { formatCurrency } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
+import { detailLines } from '../lib/details';
+import { Product } from '../types';
 
 export function ProductDetailPage() {
+  const { products, productsReady, selectedProductId, t, navigate } = useStore();
+  const product = products.find((p) => p.id === selectedProductId);
+  if (product) return <ProductDetail product={product} />;
+
+  // Deleted products (old order, hero link) must not open some other product.
+  return (
+    <section className="max-w-[1360px] mx-auto px-4 sm:px-8 py-24 text-center space-y-5">
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        {t(productsReady ? 'productUnavailable' : 'loadingProducts')}
+      </p>
+      <button
+        type="button"
+        onClick={() => navigate('products')}
+        className="px-6 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors cursor-pointer"
+      >
+        {t('navProducts')}
+      </button>
+    </section>
+  );
+}
+
+function ProductDetail({ product }: { product: Product }) {
   const {
     products,
-    selectedProductId,
     language,
     t,
     navigate,
@@ -30,7 +53,13 @@ export function ProductDetailPage() {
     sendBikeToCompare,
   } = useStore();
 
-  const product = products.find((p) => p.id === selectedProductId) || products[0];
+  const details = detailLines(product);
+  const highlights = language === 'ar' ? product.highlightsAr : product.highlights;
+  const hasSpecs =
+    product.drivetrain !== 'N/A' ||
+    product.brakes !== 'N/A' ||
+    product.fork !== 'N/A' ||
+    Boolean(product.geometry);
   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
   const [selectedSize, setSelectedSize] = useState(product.sizes[0]);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -41,7 +70,7 @@ export function ProductDetailPage() {
   useEffect(() => {
     setSelectedColorIdx(0);
     setSelectedSize(product.sizes[0]);
-  }, [product]);
+  }, [product.id]);
 
   // The admin's gallery photos for this product (the cover is product.image).
   useEffect(() => {
@@ -127,12 +156,13 @@ export function ProductDetailPage() {
           )}
 
           {/* Engineering Highlights */}
+          {highlights.length > 0 && (
           <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 p-6 space-y-3">
             <h2 className="font-display text-sm font-bold text-zinc-950 dark:text-white">
               {t('pdpHighlights')}
             </h2>
             <ul className="space-y-2 text-xs sm:text-sm text-zinc-700 dark:text-zinc-300">
-              {(language === 'ar' ? product.highlightsAr : product.highlights).map((h, i) => (
+              {highlights.map((h, i) => (
                 <li key={i} className="flex items-start gap-2.5">
                   <span className="w-1.5 h-1.5 mt-2 rounded-full bg-red-600 shrink-0" />
                   <span>{h}</span>
@@ -140,6 +170,7 @@ export function ProductDetailPage() {
               ))}
             </ul>
           </div>
+          )}
         </div>
 
         {/* Right: Contiguous Purchase Module */}
@@ -162,18 +193,38 @@ export function ProductDetailPage() {
             </p>
           </div>
 
-          <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-            {language === 'ar' ? product.descriptionAr : product.description}
-          </p>
+          {product.description && (
+            <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+              {language === 'ar' ? product.descriptionAr : product.description}
+            </p>
+          )}
+
+          {/* Details written in the admin panel */}
+          {details.length > 0 && (
+            <div className="space-y-2.5">
+              <h2 className="text-xs font-bold text-zinc-950 dark:text-white">{t('productDetails')}</h2>
+              <ul className="space-y-2 text-sm text-zinc-700 dark:text-zinc-300">
+                {details.map((line, i) => (
+                  <li key={i} className="flex items-start gap-2.5">
+                    <span className="w-1.5 h-1.5 mt-2 rounded-full bg-red-600 shrink-0" />
+                    <span dir="auto" className="min-w-0 break-words">{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {/* Element & Weight Quick Line */}
+          {(product.element !== 'N/A' || product.weightKg > 0) && (
           <div className="grid grid-cols-2 gap-3 p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 text-xs">
+            {product.element !== 'N/A' && (
             <div>
               <span className="text-zinc-500 dark:text-zinc-400 block">{t('elementLabel')}</span>
               <span className="font-bold text-zinc-950 dark:text-white">
                 {language === 'ar' ? product.elementAr : product.element}
               </span>
             </div>
+            )}
             {product.weightKg > 0 && (
               <div>
                 <span className="text-zinc-500 dark:text-zinc-400 block">{t('specWeight')}</span>
@@ -183,6 +234,7 @@ export function ProductDetailPage() {
               </div>
             )}
           </div>
+          )}
 
           {/* Colorway Selector */}
           <div className="space-y-2.5">
@@ -219,7 +271,7 @@ export function ProductDetailPage() {
                 {t('pdpSelectSize')}
               </span>
               <span className="font-mono-tabular text-zinc-500 dark:text-zinc-400">
-                {product.wheelSize}
+                {product.wheelSize !== 'N/A' && product.wheelSize}
               </span>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -301,17 +353,12 @@ export function ProductDetailPage() {
       {/* Geometry, Interactive Height-to-Size Fit Calculator & Reviews */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-10">
         {/* Spec & Geometry Table */}
+        {hasSpecs && (
         <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 p-6 space-y-4">
           <h2 className="font-display text-lg font-bold text-zinc-950 dark:text-white">
             {t('pdpGeometry')}
           </h2>
           <dl className="divide-y divide-zinc-200/80 dark:divide-zinc-800 text-xs">
-            {(product.details || []).map((d, i) => (
-              <div key={`${d.name}-${i}`} className="py-2.5 flex justify-between gap-4">
-                <dt className="text-zinc-500">{d.name}</dt>
-                <dd className="font-semibold text-zinc-950 dark:text-white text-end">{d.value}</dd>
-              </div>
-            ))}
             {product.drivetrain !== 'N/A' && (
             <div className="py-2.5 flex justify-between">
               <dt className="text-zinc-500">{t('specDrivetrain')}</dt>
@@ -360,8 +407,10 @@ export function ProductDetailPage() {
             )}
           </dl>
         </div>
+        )}
 
         {/* Interactive Rider Height Sizing Calculator */}
+        {product.category === 'bikes' && (
         <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -413,6 +462,7 @@ export function ProductDetailPage() {
             ))}
           </div>
         </div>
+        )}
 
         {/* Rider Feedback */}
         <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 p-6 space-y-4">

@@ -135,12 +135,15 @@ const HERO_VARIANTS: HeroBikeVariant[] = [
 ];
 
 export function HeroBike3D() {
-  const { theme, language, t, heroDropNonce, triggerHeroDrop, openProductDetail } = useStore();
+  const { theme, language, t, heroDropNonce, triggerHeroDrop, openProductDetail, products } = useStore();
   const [activeIdx, setActiveIdx] = useState(0);
   const [activeHotspot, setActiveHotspot] = useState<string | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
-  const variant = HERO_VARIANTS[activeIdx];
+  // Only name and link bikes the store still sells; otherwise the first photo is plain artwork.
+  const sold = HERO_VARIANTS.filter((v) => products.some((p) => p.id === v.productId));
+  const variants = sold.length > 0 ? sold : [{ ...HERO_VARIANTS[0], hotspots: [] }];
+  const variant = variants[activeIdx] || variants[0];
   const imgSrc = theme === 'dark' ? variant.darkImage : variant.lightImage;
 
   const rawX = useMotionValue(0);
@@ -203,7 +206,7 @@ export function HeroBike3D() {
           >
             <img
               src={asset(imgSrc)}
-              alt={language === 'ar' ? variant.labelAr : variant.label}
+              alt={sold.length === 0 ? t('storeName') : language === 'ar' ? variant.labelAr : variant.label}
               referrerPolicy="no-referrer"
               style={
                 variant.isPureWhiteBg
@@ -280,8 +283,9 @@ export function HeroBike3D() {
 
       {/* Clean Studio Control Strip */}
       <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
+        {sold.length > 0 && (
         <div className="inline-flex items-center rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 p-1 gap-1">
-          {HERO_VARIANTS.map((v, idx) => (
+          {sold.map((v, idx) => (
             <button
               key={v.id}
               type="button"
@@ -299,7 +303,9 @@ export function HeroBike3D() {
             </button>
           ))}
         </div>
+        )}
 
+        {sold.length > 0 && (
         <div className="inline-flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
           <span className="font-mono-tabular font-semibold text-zinc-900 dark:text-zinc-200">
             {variant.weight}
@@ -307,6 +313,7 @@ export function HeroBike3D() {
           <span aria-hidden="true">·</span>
           <span>{language === 'ar' ? variant.elementAr : variant.element}</span>
         </div>
+        )}
 
         <button
           type="button"

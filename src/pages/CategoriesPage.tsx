@@ -10,7 +10,7 @@ import { matchesSubCategory, subCategoriesFor } from '../data/subcategories';
 
 export function CategoriesPage() {
   const phone = useDeviceMode() === 'phone';
-  const { t, language, navigate, activeCategoryFilter, setActiveCategoryFilter, products } = useStore();
+  const { t, language, navigate, activeCategoryFilter, setActiveCategoryFilter, products, productsReady } = useStore();
 
   const categories: {
     id: CategoryId;
@@ -199,7 +199,11 @@ export function CategoriesPage() {
 
         {items.length === 0 && (
           <div className="py-14 rounded-2xl text-center border border-dashed border-zinc-300 dark:border-zinc-800 text-sm text-zinc-500 dark:text-zinc-400">
-            {language === 'ar' ? 'لا توجد منتجات في هذا القسم بعد.' : 'No items in this section yet.'}
+            {!productsReady
+              ? t('loadingProducts')
+              : language === 'ar'
+                ? 'لا توجد منتجات في هذا القسم بعد.'
+                : 'No items in this section yet.'}
           </div>
         )}
 

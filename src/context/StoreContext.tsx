@@ -16,8 +16,9 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { PRODUCTS } from '../data/catalog';
+import { fetchCatalogPreview } from '../lib/catalogPreview';
 import { auth, db } from '../lib/firebase';
+import { orderThumbnail } from '../lib/thumbnail';
 import { DEFAULT_MAINTENANCE_CONFIG } from '../data/maintenanceConfig';
 import { DEFAULT_TICKER_CONFIG } from '../data/tickerConfig';
 import { getTranslation, TranslationKey } from '../data/translations';
@@ -51,6 +52,8 @@ interface StoreContextValue {
   activeCategoryFilter: CategoryId | 'all';
   setActiveCategoryFilter: (cat: CategoryId | 'all') => void;
   products: Product[];
+  /** False until the live catalog (or its photo-less preview) has arrived. */
+  productsReady: boolean;
   cart: CartItem[];
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
@@ -138,7 +141,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>('light');
   const [language, setLanguage] = useState<Language>('en');
   const [route, setRoute] = useState<PageRoute>('home');
-  const [selectedProductId, setSelectedProductId] = useState<string>('jeek-apex-r1');
+  const [selectedProductId, setSelectedProductId] = useState<string>('');
   const [activeCategoryFilter, setActiveCategoryFilter] = useState<CategoryId | 'all'>('all');
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [heroDropNonce, setHeroDropNonce] = useState(0);
@@ -146,7 +149,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [guestOrders, setGuestOrders] = useState<Order[]>([]);
   const [accountOrders, setAccountOrders] = useState<Order[]>([]);
 
-  const [cart, setCart] = useState<CartItem[]>(() => {
+  const [savedCart, setCart] = useState<CartItem[]>(() => {
     try {
       const saved = localStorage.getItem('jeek_cart_v1');
       return saved ? JSON.parse(saved) : [];
@@ -155,7 +158,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   });
 
-  const [products, setProducts] = useState<Product[]>(PRODUCTS);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [productsReady, setProductsReady] = useState(false);
 
   const [myOrderIds, setMyOrderIds] = useState<string[]>(() => readIds('jeek_my_orders_v2'));
   const [myMaintIds, setMyMaintIds] = useState<string[]>(() => readIds('jeek_my_maint_v2'));
@@ -170,9 +174,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('jeek_favorites_v1');
-      return saved ? JSON.parse(saved) : ['jeek-apex-r1', 'jeek-phantom-fixie'];
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return ['jeek-apex-r1', 'jeek-phantom-fixie'];
+      return [];
     }
   });
 
@@ -186,8 +190,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   });
 
   const [compareSlots, setCompareSlots] = useState<CompareSlot[]>([
-    { slotId: 'slot-1', query: '', selectedBikeId: 'jeek-apex-r1' },
-    { slotId: 'slot-2', query: '', selectedBikeId: 'jeek-vandal-29' },
+    { slotId: 'slot-1', query: '', selectedBikeId: null },
+    { slotId: 'slot-2', query: '', selectedBikeId: null },
   ]);
 
   const [quizAnswers, setQuizAnswers] = useState<QuizAnswers>(DEFAULT_QUIZ);
@@ -212,11 +216,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // Persist cart, orders, favorites, profile
   useEffect(() => {
     try {
-      localStorage.setItem('jeek_cart_v1', JSON.stringify(cart));
+      localStorage.setItem('jeek_cart_v1', JSON.stringify(savedCart));
     } catch {
       // ignore storage errors
     }
-  }, [cart]);
+  }, [savedCart]);
 
   useEffect(() => {
     try {
@@ -236,16 +240,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   // Live catalog + maintenance settings from Firestore
   useEffect(() => {
-    if (!db) return;
+    if (!db) {
+      setProductsReady(true);
+      return;
+    }
+    const showProducts = (list: Product[]) => {
+      setProducts([...list].sort((a, b) => (a.sortIndex ?? 0) - (b.sortIndex ?? 0)));
+      setProductsReady(true);
+    };
+    let catalogArrived = false;
+    const preview = new AbortController();
+    // Returning visitors get the saved catalog almost instantly and never need the preview.
+    const previewTimer = window.setTimeout(() => {
+      fetchCatalogPreview(preview.signal)
+        .then((list) => {
+          if (!catalogArrived && !preview.signal.aborted) showProducts(list);
+        })
+        .catch(() => {}); // the full catalog below is still on its way
+    }, 400);
     const unsubProducts = onSnapshot(
       collection(db, 'products'),
       (snap) => {
-        if (snap.empty) return;
-        const list = snap.docs.map((d) => d.data() as Product);
-        list.sort((a, b) => (a.sortIndex ?? 0) - (b.sortIndex ?? 0));
-        setProducts(list);
+        // Nothing saved in this browser yet and no server answer: keep waiting.
+        if (snap.empty && snap.metadata.fromCache) return;
+        catalogArrived = true;
+        window.clearTimeout(previewTimer);
+        preview.abort();
+        showProducts(snap.docs.map((d) => d.data() as Product));
       },
-      () => {},
+      () => setProductsReady(true),
     );
     const unsubConfig = onSnapshot(
       doc(db, 'config', 'maintenance'),
@@ -266,6 +289,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       () => {},
     );
     return () => {
+      window.clearTimeout(previewTimer);
+      preview.abort();
       unsubProducts();
       unsubConfig();
       unsubTicker();
@@ -421,6 +446,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setCart((prev) => prev.filter((item) => item.id !== cartItemId));
   };
 
+  // Items whose product was deleted from the store can no longer be seen or ordered.
+  const cart = productsReady
+    ? savedCart.filter((item) => products.some((p) => p.id === item.productId))
+    : savedCart;
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const cartSubtotal = cart.reduce((sum, item) => {
     const product = products.find((p) => p.id === item.productId);
@@ -464,9 +493,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     if (orderRef) {
       setMyOrderIds((prev) => [docId, ...prev]);
-      setDoc(orderRef, newOrder).catch((err: { code?: string; message?: string }) => {
+      const sendOrder = async () => {
+        const items = await Promise.all(
+          newOrder.items.map(async (item) => ({ ...item, image: await orderThumbnail(item.image) })),
+        );
+        await setDoc(orderRef, { ...newOrder, items });
+      };
+      const orderedCart = cart;
+      sendOrder().catch((err: { code?: string; message?: string }) => {
         console.error('Order failed:', err);
         setMyOrderIds((prev) => prev.filter((x) => x !== docId));
+        setCart((prev) => (prev.length > 0 ? prev : orderedCart)); // let the customer retry
         const code = err?.code ? ` (${err.code})` : '';
         window.alert(
           (language === 'ar'
@@ -671,6 +708,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         activeCategoryFilter,
         setActiveCategoryFilter,
         products,
+        productsReady,
         cart,
         isCartOpen,
         setIsCartOpen,

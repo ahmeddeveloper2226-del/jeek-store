@@ -403,6 +403,8 @@ export function MaintenancePage() {
             <input
               type="tel"
               required
+              minLength={5}
+              maxLength={40}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder={t('phone')}

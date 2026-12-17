@@ -2,6 +2,8 @@ import { asset } from '../lib/asset';
 import { useState } from 'react';
 import { ArrowLeft, Plus, Search, ShoppingBag, Star, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { detailLines } from '../lib/details';
+import { matchesSearch } from '../lib/search';
 import { formatCurrency } from '../data/catalog';
 
 export function ComparePage() {
@@ -26,8 +28,11 @@ export function ComparePage() {
     .map((s) => allBikes.find((b) => b.id === s.selectedBikeId))
     .filter((b): b is NonNullable<typeof b> => Boolean(b));
 
+  // Weight 0 means the admin did not enter one.
   const minWeight =
-    selectedBikes.length >= 2 ? Math.min(...selectedBikes.map((b) => b.weightKg)) : null;
+    selectedBikes.length >= 2 && selectedBikes.every((b) => b.weightKg > 0)
+      ? Math.min(...selectedBikes.map((b) => b.weightKg))
+      : null;
   const minPrice =
     selectedBikes.length >= 2 ? Math.min(...selectedBikes.map((b) => b.price)) : null;
 
@@ -81,15 +86,8 @@ export function ComparePage() {
         >
           {compareSlots.map((slot, idx) => {
             const bike = allBikes.find((b) => b.id === slot.selectedBikeId) || null;
-            const q = slot.query.trim().toLowerCase();
-            const filteredBikes = allBikes.filter(
-              (b) =>
-                !q ||
-                b.name.toLowerCase().includes(q) ||
-                b.nameAr.toLowerCase().includes(q) ||
-                b.element.toLowerCase().includes(q) ||
-                b.subCategory.toLowerCase().includes(q),
-            );
+            const filteredBikes = allBikes.filter((b) => matchesSearch(b, slot.query));
+            const bikeDetails = bike ? detailLines(bike) : [];
             const showDropdown = focusedSlotId === slot.slotId;
             const isLightest = bike && minWeight !== null && bike.weightKg === minWeight;
             const isBestValue = bike && minPrice !== null && bike.price === minPrice;
@@ -162,7 +160,7 @@ export function ComparePage() {
                               </p>
                               <p className="text-[11px] text-zinc-500 truncate">
                                 {formatCurrency(candidate.price, language)} ·{' '}
-                                {language === 'ar' ? candidate.elementAr : candidate.element}
+                                {language === 'ar' ? candidate.subCategoryAr : candidate.subCategory}
                               </p>
                             </div>
                           </button>
@@ -217,12 +215,25 @@ export function ComparePage() {
                     </div>
 
                     <dl className="divide-y divide-zinc-100 dark:divide-zinc-800 text-xs flex-1">
+                      {bikeDetails.length > 0 && (
+                      <div className="px-4 py-3 space-y-1.5">
+                        <dt className="text-zinc-500 dark:text-zinc-400">{t('productDetails')}</dt>
+                        {bikeDetails.map((line, i) => (
+                          <dd key={i} dir="auto" className="font-semibold text-zinc-950 dark:text-white break-words">
+                            {line}
+                          </dd>
+                        ))}
+                      </div>
+                      )}
+                      {bike.element !== 'N/A' && (
                       <div className="px-4 py-3 flex justify-between gap-2">
                         <dt className="text-zinc-500 dark:text-zinc-400">{t('specElement')}</dt>
                         <dd className="font-semibold text-zinc-950 dark:text-white text-end">
                           {language === 'ar' ? bike.elementAr : bike.element}
                         </dd>
                       </div>
+                      )}
+                      {bike.weightKg > 0 && (
                       <div className="px-4 py-3 space-y-1.5">
                         <div className="flex justify-between gap-2">
                           <dt className="text-zinc-500 dark:text-zinc-400">{t('specWeight')}</dt>
@@ -237,24 +248,31 @@ export function ComparePage() {
                           />
                         </div>
                       </div>
+                      )}
+                      {bike.wheelSize !== 'N/A' && (
                       <div className="px-4 py-3 flex justify-between gap-2">
                         <dt className="text-zinc-500 dark:text-zinc-400">{t('specWheelSize')}</dt>
                         <dd className="font-mono-tabular font-semibold text-zinc-950 dark:text-white">
                           {bike.wheelSize}
                         </dd>
                       </div>
+                      )}
+                      {bike.drivetrain !== 'N/A' && (
                       <div className="px-4 py-3 flex justify-between gap-2">
                         <dt className="text-zinc-500 dark:text-zinc-400">{t('specDrivetrain')}</dt>
                         <dd className="font-semibold text-zinc-950 dark:text-white text-end">
                           {language === 'ar' ? bike.drivetrainAr : bike.drivetrain}
                         </dd>
                       </div>
+                      )}
+                      {bike.brakes !== 'N/A' && (
                       <div className="px-4 py-3 flex justify-between gap-2">
                         <dt className="text-zinc-500 dark:text-zinc-400">{t('specBrakes')}</dt>
                         <dd className="font-semibold text-zinc-950 dark:text-white text-end">
                           {language === 'ar' ? bike.brakesAr : bike.brakes}
                         </dd>
                       </div>
+                      )}
                       <div className="px-4 py-3 flex justify-between gap-2">
                         <dt className="text-zinc-500 dark:text-zinc-400">{t('specSizes')}</dt>
                         <dd className="font-mono-tabular font-semibold text-zinc-950 dark:text-white">
