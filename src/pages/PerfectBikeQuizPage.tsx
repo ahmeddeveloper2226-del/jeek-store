@@ -21,7 +21,7 @@ export function PerfectBikeQuizPage() {
 
     if (stepIndex < totalSteps - 1) {
       window.setTimeout(() => {
-        setStepIndex((idx) => idx + 1);
+        setStepIndex(stepIndex + 1); // a double tap must not skip past the last question
       }, 180);
     } else {
       setCalculating(true);
