@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PageRoute } from '../types';
+import { jumpTo } from './scroll';
 
 /** Every page has its own address (#/products, #/product/<id>) so back, forward and refresh work. */
 const PAGES: PageRoute[] = [
@@ -73,7 +74,7 @@ export function onBackForward(show: (location: PageLocation) => void) {
     const scrollY = state?.scrollY;
     // Wait for the page to be drawn. No saved position = an in-page link, which scrolls by itself.
     if (scrollY !== undefined) {
-      window.setTimeout(() => window.scrollTo({ top: scrollY, behavior: 'instant' }), 0);
+      window.setTimeout(() => jumpTo(scrollY), 0);
     }
   };
   const handleLeave = () => savePageState();

@@ -19,12 +19,19 @@
     <link rel="icon" type="image/png" href="./assets/aistudio/jeekstore1-removebg-preview.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Loaded in the background: the shop must open even when Google Fonts is slow or blocked. -->
     <link
       href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Cairo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@700;800&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
   </head>
   <body class="bg-white text-zinc-950 dark:bg-zinc-950 dark:text-zinc-50 antialiased selection:bg-red-600 selection:text-white">
+    <script>
+      if (document.documentMode)
+        document.write('<p style="font:18px sans-serif;text-align:center;padding:40px 20px">Internet Explorer is not supported. Please open this page in Chrome or Firefox.<br><br><span dir="rtl">متصفح Internet Explorer غير مدعوم. افتح الصفحة من Chrome أو Firefox.</span></p>');
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

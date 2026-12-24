@@ -81,7 +81,7 @@ export function BottomNav() {
                 type="button"
                 onClick={() => navigate(item.route)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative flex flex-col items-center justify-center gap-1 py-2 px-0.5 sm:px-1 rounded-xl transition-colors cursor-pointer select-none ${
+                className={`relative block py-2 px-0.5 sm:px-1 rounded-xl transition-colors cursor-pointer select-none ${
                   isActive
                     ? 'text-red-600 dark:text-red-500'
                     : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
@@ -95,17 +95,20 @@ export function BottomNav() {
                   />
                 )}
 
-                <span className="relative z-10 flex items-center justify-center">
-                  <Icon className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
-                  {badgeCount > 0 && item.route === 'compare' && (
-                    <span className="font-mono-tabular absolute -top-1.5 -end-2.5 min-w-4 h-4 px-1 rounded-full bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-[9px] font-bold flex items-center justify-center">
-                      {badgeCount}
-                    </span>
-                  )}
-                </span>
+                {/* Old browsers cannot size the text when the button itself is the flex box. */}
+                <span className="relative z-10 flex flex-col items-center justify-center gap-1">
+                  <span className="relative flex items-center justify-center">
+                    <Icon className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
+                    {badgeCount > 0 && item.route === 'compare' && (
+                      <span className="font-mono-tabular absolute -top-1.5 -end-2.5 min-w-4 h-4 px-1 rounded-full bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-[9px] font-bold flex items-center justify-center">
+                        {badgeCount}
+                      </span>
+                    )}
+                  </span>
 
-                <span className="relative z-10 text-[9px] sm:text-[11px] font-display font-bold tracking-tight leading-none truncate max-w-full">
-                  {t(item.labelKey)}
+                  <span className="text-[9px] sm:text-[11px] font-display font-bold tracking-tight leading-none truncate w-full text-center">
+                    {t(item.labelKey)}
+                  </span>
                 </span>
               </button>
             );

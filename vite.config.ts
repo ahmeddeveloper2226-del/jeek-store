@@ -1,9 +1,11 @@
 import tailwindcss from '@tailwindcss/vite';
+import legacy from '@vitejs/plugin-legacy';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { defineConfig } from 'vite';
+import legacyCss from './legacy-css.mjs';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -13,6 +15,12 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    // A second copy of the code for old phones and Windows 7/8; new browsers never download it.
+    legacy({
+      targets: ['chrome >= 49', 'android >= 5', 'ios >= 10', 'safari >= 10', 'firefox >= 52', 'edge >= 15', 'samsung >= 5'],
+      additionalLegacyPolyfills: [path.resolve(rootDir, 'legacy-polyfills.js')],
+    }),
+    legacyCss(),
     {
       // Copies src/assets into dist/ so image paths like "/src/assets/images/..." resolve in production.
       name: 'copy-unbundled-src-assets',
@@ -29,5 +37,5 @@ export default defineConfig({
     },
   ],
   resolve: { alias: { '@': rootDir } },
-  build: { chunkSizeWarningLimit: 1500 },
+  build: { chunkSizeWarningLimit: 1500, },
 });

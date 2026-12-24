@@ -39,6 +39,7 @@ import {
   TickerConfig,
   UserProfile,
 } from '../types';
+import { jumpTo } from '../lib/scroll';
 
 interface StoreContextValue {
   theme: Theme;
@@ -403,7 +404,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const navigate = (nextRoute: PageRoute, productId = '') => {
     pushLocation({ route: nextRoute, productId });
     setRoute(nextRoute);
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    jumpTo(0);
   };
 
   const openProductDetail = (productId: string) => {

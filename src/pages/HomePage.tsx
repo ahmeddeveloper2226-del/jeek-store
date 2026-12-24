@@ -77,9 +77,9 @@ export function HomePage() {
           whileHover={{ scale: 1.05, y: -2 }}
           whileTap={{ scale: 0.97 }}
           aria-label={t('yourPerfectBike')}
-          className="absolute end-4 sm:end-8 top-4 sm:top-1/2 sm:-translate-y-1/2 z-20 w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-zinc-950/95 dark:bg-white/95 text-white dark:text-zinc-950 border border-red-600/80 shadow-[0_14px_34px_-10px_rgba(220,38,38,0.45)] hover:bg-red-600 hover:text-white dark:hover:bg-red-600 dark:hover:text-white transition-all duration-200 p-3 flex flex-col items-center justify-center text-center gap-1.5 cursor-pointer group"
+          className="absolute end-4 sm:end-8 top-4 sm:top-1/2 sm:-translate-y-1/2 z-20 w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-zinc-950/95 dark:bg-white/95 text-white dark:text-zinc-950 border border-red-600/80 shadow-[0_14px_34px_-10px_rgba(220,38,38,0.45)] hover:bg-red-600 hover:text-white dark:hover:bg-red-600 dark:hover:text-white transition-all duration-200 p-2 sm:p-3 flex flex-col items-center justify-center text-center gap-1 sm:gap-1.5 cursor-pointer group"
         >
-          <Crosshair className="w-5 h-5 text-red-500 group-hover:text-white transition-colors" />
+          <Crosshair className="w-5 h-5 shrink-0 text-red-500 group-hover:text-white transition-colors" />
           <span className="font-display text-[11px] sm:text-xs font-bold leading-tight">
             {t('yourPerfectBike')}
           </span>
